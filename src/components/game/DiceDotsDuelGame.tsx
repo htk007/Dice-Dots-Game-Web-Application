@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useMemo, useContext } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -30,7 +31,7 @@ const SVG_HEIGHT = GRID_SIZE * BOX_SIZE + 2 * SVG_PADDING;
 
 const DiceComponents = [Dice1, Dice2, Dice3, Dice4, Dice5, Dice6];
 
-type GameState = 'new' | 'rolling' | 'playing' | 'gameOver';
+type GameState = 'setup' | 'rolling' | 'playing' | 'gameOver';
 
 // Helper function to create initial state
 const createInitialLines = () => ({
@@ -41,17 +42,22 @@ const createInitialLines = () => ({
 const createInitialBoxes = () => Array(GRID_SIZE).fill(null).map(() => Array(GRID_SIZE).fill(0));
 
 export default function DiceDotsDuelGame() {
+  const { language } = useContext(LanguageContext);
+  const t = translations[language];
+
   const [lines, setLines] = useState(createInitialLines);
   const [boxes, setBoxes] = useState(createInitialBoxes);
   const [currentPlayer, setCurrentPlayer] = useState(1);
   const [scores, setScores] = useState({ 1: 0, 2: 0 });
   const [diceValue, setDiceValue] = useState<number | null>(null);
   const [movesLeft, setMovesLeft] = useState(0);
-  const [gameState, setGameState] = useState<GameState>('new');
+  const [gameState, setGameState] = useState<GameState>('setup');
   const [winner, setWinner] = useState<number | 'draw' | null>(null);
+  const [playerNames, setPlayerNames] = useState({ 1: t.player1Default, 2: t.player2Default });
 
-  const { language } = useContext(LanguageContext);
-  const t = translations[language];
+  useEffect(() => {
+    setPlayerNames({ 1: t.player1Default, 2: t.player2Default });
+  }, [t]);
 
   const totalScore = useMemo(() => scores[1] + scores[2], [scores]);
 
@@ -126,16 +132,27 @@ export default function DiceDotsDuelGame() {
     setScores({ 1: 0, 2: 0 });
     setDiceValue(null);
     setMovesLeft(0);
-    setGameState('new');
+    setGameState('setup');
     setWinner(null);
+    setPlayerNames({ 1: t.player1Default, 2: t.player2Default });
+  };
+
+  const handleNameChange = (player: 1 | 2, name: string) => {
+    setPlayerNames(prev => ({ ...prev, [player]: name }));
+  };
+
+  const startGame = () => {
+    if (playerNames[1].trim() && playerNames[2].trim()) {
+      setGameState('rolling');
+    }
   };
   
-  const PlayerCard = ({ player, score }: { player: number; score: number }) => (
+  const PlayerCard = ({ player, name, score }: { player: number; name: string; score: number }) => (
     <Card className={`w-48 text-center transition-all duration-300 ${currentPlayer === player && gameState !== 'gameOver' ? 'border-primary ring-2 ring-primary shadow-lg' : 'border-border'}`}>
       <CardHeader>
         <CardTitle className="flex items-center justify-center gap-2">
           <Users size={20} className={player === 1 ? 'text-primary' : 'text-accent'} />
-          {t.player} {player}
+          {name}
         </CardTitle>
       </CardHeader>
       <CardContent>
@@ -164,19 +181,30 @@ export default function DiceDotsDuelGame() {
     <div className="flex flex-col items-center gap-8 w-full max-w-5xl">
       <h1 className="text-4xl md:text-5xl font-bold text-primary tracking-tight font-headline">{t.title}</h1>
       <div className="flex flex-col md:flex-row items-center justify-around w-full gap-8">
-        <PlayerCard player={1} score={scores[1]} />
+        <PlayerCard player={1} name={playerNames[1]} score={scores[1]} />
 
         <div className="flex flex-col items-center gap-4 order-first md:order-none">
-          <div className="h-24 w-48 flex flex-col items-center justify-center bg-card rounded-lg p-4 shadow-inner">
+          <div className="h-48 w-64 flex flex-col items-center justify-center bg-card rounded-lg p-4 shadow-inner">
             <AnimatePresence mode="wait">
-              {gameState === 'new' && (
-                <motion.div key="start" initial={{opacity: 0}} animate={{opacity: 1}} exit={{opacity: 0}}>
-                  <Button onClick={() => setGameState('rolling')}>{t.startGame}</Button>
+              {gameState === 'setup' && (
+                <motion.div key="setup" initial={{opacity: 0}} animate={{opacity: 1}} exit={{opacity: 0}} className="flex flex-col gap-3 items-center w-full">
+                  <h3 className="text-lg font-semibold">{t.enterNames}</h3>
+                  <Input 
+                    placeholder={t.player1Name} 
+                    value={playerNames[1]}
+                    onChange={(e) => handleNameChange(1, e.target.value)}
+                  />
+                   <Input 
+                    placeholder={t.player2Name} 
+                    value={playerNames[2]}
+                    onChange={(e) => handleNameChange(2, e.target.value)}
+                  />
+                  <Button onClick={startGame}>{t.startGame}</Button>
                 </motion.div>
               )}
               {gameState === 'rolling' && (
                  <motion.div key="roll" initial={{opacity: 0}} animate={{opacity: 1}} exit={{opacity: 0}}>
-                   <Button onClick={handleRollDice}>{t.player} {currentPlayer}, {t.rollDice}</Button>
+                   <Button onClick={handleRollDice}>{playerNames[currentPlayer]}, {t.rollDice}</Button>
                  </motion.div>
               )}
               {gameState === 'playing' && diceValue && (
@@ -302,7 +330,7 @@ export default function DiceDotsDuelGame() {
           </svg>
         </div>
         
-        <PlayerCard player={2} score={scores[2]} />
+        <PlayerCard player={2} name={playerNames[2]} score={scores[2]} />
       </div>
 
       <AlertDialog open={gameState === 'gameOver'} onOpenChange={(open) => !open && resetGame()}>
@@ -312,16 +340,16 @@ export default function DiceDotsDuelGame() {
             <AlertDialogDescription className="text-center">
               {winner === 'draw'
                 ? t.draw
-                : `${t.player} ${winner} ${t.wins}!`}
+                : `${playerNames[winner!]} ${t.wins}!`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="flex justify-around items-center p-4">
             <div className="text-center">
-                <p className="font-bold text-lg text-primary">{t.player} 1</p>
+                <p className="font-bold text-lg text-primary">{playerNames[1]}</p>
                 <p className="text-3xl font-bold">{scores[1]}</p>
             </div>
             <div className="text-center">
-                <p className="font-bold text-lg text-accent">{t.player} 2</p>
+                <p className="font-bold text-lg text-accent">{playerNames[2]}</p>
                 <p className="text-3xl font-bold">{scores[2]}</p>
             </div>
           </div>
