@@ -1,6 +1,7 @@
 import DiceDotsDuelGame from '@/components/game/DiceDotsDuelGame';
 import LanguageSwitcher from '@/components/i18n/LanguageSwitcher';
 import { LanguageProvider } from '@/context/LanguageContext';
+import { Toaster } from '@/components/ui/toaster';
 
 export default function Home() {
   return (
@@ -10,6 +11,7 @@ export default function Home() {
           <LanguageSwitcher />
         </div>
         <DiceDotsDuelGame />
+        <Toaster />
       </main>
     </LanguageProvider>
   );
