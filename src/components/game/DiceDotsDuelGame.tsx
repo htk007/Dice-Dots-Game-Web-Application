@@ -18,6 +18,7 @@ import { Dice1, Dice2, Dice3, Dice4, Dice5, Dice6 } from '@/components/icons/Dic
 import { Award, Users } from 'lucide-react';
 import { LanguageContext } from '@/context/LanguageContext';
 import { translations } from '@/lib/i18n';
+import Confetti from '@/components/game/Confetti';
 
 // Game constants
 const GRID_SIZE = 4; // 4x4 boxes
@@ -54,6 +55,7 @@ export default function DiceDotsDuelGame() {
   const [gameState, setGameState] = useState<GameState>('setup');
   const [winner, setWinner] = useState<number | 'draw' | null>(null);
   const [playerNames, setPlayerNames] = useState({ 1: t.player1Default, 2: t.player2Default });
+  const [showConfetti, setShowConfetti] = useState(false);
 
   useEffect(() => {
     setPlayerNames({ 1: t.player1Default, 2: t.player2Default });
@@ -64,6 +66,7 @@ export default function DiceDotsDuelGame() {
   useEffect(() => {
     if (totalScore === TOTAL_BOXES) {
       setGameState('gameOver');
+      setShowConfetti(true);
       if (scores[1] > scores[2]) {
         setWinner(1);
       } else if (scores[2] > scores[1]) {
@@ -134,6 +137,7 @@ export default function DiceDotsDuelGame() {
     setMovesLeft(0);
     setGameState('setup');
     setWinner(null);
+    setShowConfetti(false);
     setPlayerNames({ 1: t.player1Default, 2: t.player2Default });
   };
 
@@ -179,6 +183,7 @@ export default function DiceDotsDuelGame() {
   
   return (
     <div className="flex flex-col items-center gap-8 w-full max-w-5xl">
+      {showConfetti && <Confetti />}
       <h1 className="text-4xl md:text-5xl font-bold text-primary tracking-tight font-headline">{t.title}</h1>
       <div className="flex flex-col md:flex-row items-center justify-around w-full gap-8">
         <PlayerCard player={1} name={playerNames[1]} score={scores[1]} />
@@ -238,7 +243,7 @@ export default function DiceDotsDuelGame() {
                       className={player === 1 ? 'fill-primary' : 'fill-accent'}
                       initial={{ scale: 0, opacity: 0 }}
                       animate={{ scale: 1, opacity: 0.3 }}
-                      transition={{ delay: 0.2 }}
+                      transition={{ type: "spring", stiffness: 500, damping: 30 }}
                     />
                   );
                 })
