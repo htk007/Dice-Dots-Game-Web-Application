@@ -1,9 +1,16 @@
 import DiceDotsDuelGame from '@/components/game/DiceDotsDuelGame';
+import LanguageSwitcher from '@/components/i18n/LanguageSwitcher';
+import { LanguageProvider } from '@/context/LanguageContext';
 
 export default function Home() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-background p-4 sm:p-8">
-      <DiceDotsDuelGame />
-    </main>
+    <LanguageProvider>
+      <main className="flex min-h-screen flex-col items-center justify-center bg-background p-4 sm:p-8">
+        <div className="absolute top-4 right-4">
+          <LanguageSwitcher />
+        </div>
+        <DiceDotsDuelGame />
+      </main>
+    </LanguageProvider>
   );
 }

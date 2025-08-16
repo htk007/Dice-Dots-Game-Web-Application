@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useContext } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,6 +15,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Dice1, Dice2, Dice3, Dice4, Dice5, Dice6 } from '@/components/icons/DiceIcons';
 import { Award, Users } from 'lucide-react';
+import { LanguageContext } from '@/context/LanguageContext';
+import { translations } from '@/lib/i18n';
 
 // Game constants
 const GRID_SIZE = 4; // 4x4 boxes
@@ -47,6 +49,9 @@ export default function DiceDotsDuelGame() {
   const [movesLeft, setMovesLeft] = useState(0);
   const [gameState, setGameState] = useState<GameState>('new');
   const [winner, setWinner] = useState<number | 'draw' | null>(null);
+
+  const { language } = useContext(LanguageContext);
+  const t = translations[language];
 
   const totalScore = useMemo(() => scores[1] + scores[2], [scores]);
 
@@ -130,12 +135,12 @@ export default function DiceDotsDuelGame() {
       <CardHeader>
         <CardTitle className="flex items-center justify-center gap-2">
           <Users size={20} className={player === 1 ? 'text-primary' : 'text-accent'} />
-          Player {player}
+          {t.player} {player}
         </CardTitle>
       </CardHeader>
       <CardContent>
         <p className="text-4xl font-bold">{score}</p>
-        <p className="text-sm text-muted-foreground">Boxes</p>
+        <p className="text-sm text-muted-foreground">{t.boxes}</p>
       </CardContent>
     </Card>
   );
@@ -157,7 +162,7 @@ export default function DiceDotsDuelGame() {
   
   return (
     <div className="flex flex-col items-center gap-8 w-full max-w-5xl">
-      <h1 className="text-4xl md:text-5xl font-bold text-primary tracking-tight font-headline">Dice Dots Duel</h1>
+      <h1 className="text-4xl md:text-5xl font-bold text-primary tracking-tight font-headline">{t.title}</h1>
       <div className="flex flex-col md:flex-row items-center justify-around w-full gap-8">
         <PlayerCard player={1} score={scores[1]} />
 
@@ -166,24 +171,24 @@ export default function DiceDotsDuelGame() {
             <AnimatePresence mode="wait">
               {gameState === 'new' && (
                 <motion.div key="start" initial={{opacity: 0}} animate={{opacity: 1}} exit={{opacity: 0}}>
-                  <Button onClick={() => setGameState('rolling')}>Start Game</Button>
+                  <Button onClick={() => setGameState('rolling')}>{t.startGame}</Button>
                 </motion.div>
               )}
               {gameState === 'rolling' && (
                  <motion.div key="roll" initial={{opacity: 0}} animate={{opacity: 1}} exit={{opacity: 0}}>
-                   <Button onClick={handleRollDice}>Player {currentPlayer}, Roll Dice!</Button>
+                   <Button onClick={handleRollDice}>{t.player} {currentPlayer}, {t.rollDice}</Button>
                  </motion.div>
               )}
               {gameState === 'playing' && diceValue && (
                 <motion.div key="playing" className="text-center" initial={{opacity: 0}} animate={{opacity: 1}} exit={{opacity: 0}}>
                   <DiceDisplay />
-                  <p className="font-semibold mt-2">{movesLeft} moves left</p>
+                  <p className="font-semibold mt-2">{movesLeft} {t.movesLeft}</p>
                 </motion.div>
               )}
               {gameState === 'gameOver' && (
                 <motion.div key="gameover" className="text-center" initial={{opacity: 0}} animate={{opacity: 1}} exit={{opacity: 0}}>
                     <Award className="w-16 h-16 mx-auto text-primary" />
-                    <p className="font-semibold mt-2">Game Over!</p>
+                    <p className="font-semibold mt-2">{t.gameOver}</p>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -303,25 +308,25 @@ export default function DiceDotsDuelGame() {
       <AlertDialog open={gameState === 'gameOver'} onOpenChange={(open) => !open && resetGame()}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-center text-2xl">Game Over!</AlertDialogTitle>
+            <AlertDialogTitle className="text-center text-2xl">{t.gameOver}</AlertDialogTitle>
             <AlertDialogDescription className="text-center">
               {winner === 'draw'
-                ? "It's a draw!"
-                : `Player ${winner} wins!`}
+                ? t.draw
+                : `${t.player} ${winner} ${t.wins}!`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="flex justify-around items-center p-4">
             <div className="text-center">
-                <p className="font-bold text-lg text-primary">Player 1</p>
+                <p className="font-bold text-lg text-primary">{t.player} 1</p>
                 <p className="text-3xl font-bold">{scores[1]}</p>
             </div>
             <div className="text-center">
-                <p className="font-bold text-lg text-accent">Player 2</p>
+                <p className="font-bold text-lg text-accent">{t.player} 2</p>
                 <p className="text-3xl font-bold">{scores[2]}</p>
             </div>
           </div>
           <AlertDialogFooter>
-            <AlertDialogAction onClick={resetGame} className="w-full">Play Again</AlertDialogAction>
+            <AlertDialogAction onClick={resetGame} className="w-full">{t.playAgain}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
